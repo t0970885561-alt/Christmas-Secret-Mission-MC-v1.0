@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0e2b20">
+<title>聖誕秘密任務｜主持人管理版</title>
+<style>
+  :root {
+    --bg-dark: #0e2b20;
+    --bg-light: #1c543e;
+    --panel-bg: rgba(10, 35, 26, 0.82);
+    --cream: #fff8e9;
+    --cream-shade: #f3e4c6;
+    --gold-light: #fae4a7;
+    --gold-main: #e5be67;
+    --gold-dark: #b38936;
+    --red-main: #c92a37;
+    --red-dark: #8c1923;
+    --green-ok: #1e8253;
+    --ink: #173629;
+    --ink-muted: #5b7066;
+    --text-muted: #c2d6ca;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    min-height: 100dvh;
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    color: var(--cream);
+    background: linear-gradient(165deg, var(--bg-light) 0%, #143f2e 45%, var(--bg-dark) 100%);
+    overflow-x: hidden;
+    touch-action: manipulation;
+  }
+
+  #fx-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* 全螢幕防偷窺布幕 */
+  .privacy-curtain {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(180deg, #0a291f, #05140f);
+    text-align: center;
+    padding: 24px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .privacy-curtain.open { display: flex; }
+
+  .app-wrap {
+    position: relative;
+    z-index: 2;
+    min-height: 100dvh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: clamp(12px, 3.5vw, 22px);
+  }
+
+  .panel {
+    width: min(100%, 480px);
+    background: var(--panel-bg);
+    border: 1.5px solid rgba(229, 190, 103, 0.45);
+    border-radius: 28px;
+    padding: clamp(16px, 4vw, 22px);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 248, 233, 0.14);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  /* 頂部標題列 */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(229, 190, 103, 0.24);
+  }
+
+  .kicker {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: var(--gold-main);
+  }
+
+  h1 {
+    margin: 2px 0 0;
+    font-size: clamp(21px, 5.8vw, 25px);
+    font-weight: 900;
+    color: var(--cream);
+    text-shadow: 0 2px 0 var(--red-dark);
+  }
+
+  .subtitle {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .bgm-btn {
+    height: 44px;
+    padding: 0 11px;
+    border-radius: 14px;
+    border: 1px solid rgba(229, 190, 103, 0.45);
+    background: rgba(14, 43, 32, 0.78);
+    color: var(--gold-light);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.12s ease, background 0.2s ease;
+  }
+
+  .bgm-btn:active { transform: scale(0.94); }
+
+  .bgm-btn.playing {
+    background: linear-gradient(135deg, #df3947, var(--red-dark));
+    border-color: var(--gold-light);
+    color: #ffffff;
+  }
+
+  .sound-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    border: 1px solid rgba(229, 190, 103, 0.45);
+    background: rgba(14, 43, 32, 0.78);
+    color: var(--gold-light);
+    font-size: 20px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .sound-btn.muted { opacity: 0.5; }
+
+  /* 房號與雲端連線列 */
+  .vault-bar {
+    margin-top: 12px;
+    padding: 11px 12px;
+    border-radius: 18px;
+    background: rgba(7, 28, 20, 0.72);
+    border: 1px solid rgba(229, 190, 103, 0.32);
+  }
+
+  .vault-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .vault-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--gold-light);
+  }
+
+  .vault-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+    border: 1px solid rgba(114, 224, 168, 0.4);
+    background: rgba(30, 130, 83, 0.26);
+    color: #b7f5d5;
+  }
+
+  .vault-badge.local {
+    border-color: rgba(244, 213, 138, 0.45);
+    background: rgba(229, 190, 103, 0.16);
+    color: var(--gold-light);
+  }
+
+  .vault-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .vault-share-btn {
+    border: 0;
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 11px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #f7dc8e, var(--gold-main));
+    color: #2b1f08;
+    cursor: pointer;
+  }
+
+  .vault-edit-row { display: flex; gap: 7px; margin-top: 8px; }
+
+  .vault-room-input {
+    flex: 1;
+    min-width: 0;
+    border: 1.5px solid transparent;
+    border-radius: 11px;
+    background: var(--cream);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 900;
+    padding: 8px 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    outline: none;
+  }
+
+  .vault-switch-btn {
+    border: 0;
+    border-radius: 11px;
+    padding: 8px 12px;
+    background: var(--red-main);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .vault-guide {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px dashed rgba(229, 190, 103, 0.25);
+    font-size: 11px;
+    color: var(--gold-light);
+  }
+
+  .vault-guide.show { display: flex; }
+
+  .vault-setup-btn {
+    border: 0;
+    border-radius: 10px;
+    padding: 6px 10px;
+    background: var(--gold-main);
+    color: #2b1f08;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* 置頂防偷窺與同步控制列 */
+  .sticky-bar {
+    position: sticky;
+    top: 8px;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 8px;
+    border-radius: 18px;
+    background: rgba(7, 28, 20, 0.94);
+    border: 1px solid rgba(229, 190, 103, 0.45);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  .btn-curtain {
+    border: 0;
+    border-radius: 12px;
+    padding: 11px 12px;
+    background: linear-gradient(135deg, #d83b49, var(--red-dark));
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .btn-sync {
+    border: 1px solid rgba(229, 190, 103, 0.45);
+    border-radius: 12px;
+    padding: 11px 14px;
+    background: rgba(229, 190, 103, 0.16);
+    color: var(--gold-light);
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  /* 區塊卡片 */
+  .section-box {
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 22px;
+    background: rgba(7, 28, 20, 0.65);
+    border: 1px solid rgba(229, 190, 103, 0.34);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 900;
+    color: var(--gold-light);
+  }
+
+  /* 主持人自己的任務卡 */
+  .host-mission-card {
+    border-radius: 18px;
+    background: linear-gradient(155deg, var(--cream), var(--cream-shade));
+    color: var(--ink);
+    border: 2px solid var(--gold-main);
+    padding: 16px 14px;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    margin-bottom: 10px;
+  }
+
+  .host-mission-text {
+    font-size: 19px;
+    font-weight: 900;
+    line-height: 1.45;
+    margin: 6px 0 0;
+  }
+
+  .name-input {
+    width: 100%;
+    border: 2px solid rgba(229, 190, 103, 0.55);
+    border-radius: 12px;
+    background: var(--cream);
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 700;
+    padding: 10px 12px;
+    outline: none;
+    margin-bottom: 8px;
+  }
+
+  .btn-gold {
+    width: 100%;
+    border: 0;
+    border-radius: 14px;
+    padding: 13px 14px;
+    background: linear-gradient(135deg, #f7dc8e, var(--gold-main));
+    color: #2b1f08;
+    font-size: 14.5px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 var(--gold-dark);
+  }
+
+  .btn-gold:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 var(--gold-dark); }
+  .btn-gold:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  /* 隨機抽選監督人區塊 */
+  .sup-assign-box {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed rgba(229, 190, 103, 0.3);
+  }
+
+  .sup-current {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(201, 42, 55, 0.2);
+    border: 1px solid rgba(229, 190, 103, 0.45);
+    margin-bottom: 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+  }
+
+  .btn-roulette {
+    width: 100%;
+    border: 0;
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: linear-gradient(135deg, #df3947, var(--red-dark));
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #5c1017;
+  }
+
+  .btn-roulette:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  /* 儀表板數據 */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .stat-card {
+    background: rgba(255, 248, 233, 0.08);
+    border: 1px solid rgba(229, 190, 103, 0.28);
+    border-radius: 14px;
+    padding: 9px 6px;
+    text-align: center;
+  }
+
+  .stat-val { font-size: 19px; font-weight: 900; color: var(--gold-light); line-height: 1.2; }
+  .stat-lbl { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+
+  .toggle-all-btn {
+    border: 1px solid rgba(229, 190, 103, 0.45);
+    background: rgba(229, 190, 103, 0.16);
+    color: var(--gold-light);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  /* 全部玩家清單 */
+  .host-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 460px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .host-empty {
+    text-align: center;
+    padding: 28px 12px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .player-row {
+    background: rgba(255, 248, 233, 0.08);
+    border: 1px solid rgba(229, 190, 103, 0.24);
+    border-radius: 16px;
+    padding: 11px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .player-row.done {
+    background: rgba(30, 130, 83, 0.24);
+    border-color: rgba(114, 224, 168, 0.5);
+  }
+
+  .player-info { flex: 1; min-width: 0; }
+
+  .player-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+  }
+
+  .player-idx {
+    font-size: 11px;
+    font-weight: 900;
+    background: rgba(229, 190, 103, 0.25);
+    color: var(--gold-light);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  .host-badge {
+    font-size: 10.5px;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f7dc8e, var(--gold-main));
+    color: #2b1f08;
+  }
+
+  .sup-mini-badge {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(201, 42, 55, 0.35);
+    border: 1px solid rgba(255, 160, 168, 0.45);
+    color: #ffdce0;
+  }
+
+  .player-name { font-size: 14.5px; font-weight: 900; color: #ffffff; }
+  .player-time { font-size: 10.5px; color: rgba(194, 214, 202, 0.7); margin-left: auto; }
+  .player-mission { font-size: 13px; line-height: 1.45; color: var(--cream); }
+
+  .done-toggle {
+    flex-shrink: 0;
+    border-radius: 12px;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    border: 1px solid rgba(255, 248, 233, 0.3);
+    background: rgba(14, 43, 32, 0.7);
+    color: var(--cream);
+    white-space: nowrap;
+  }
+
+  .done-toggle.checked {
+    background: var(--green-ok);
+    border-color: #7ee3b0;
+    color: #ffffff;
+  }
+
+  .done-toggle.locked {
+    opacity: 0.82;
+    cursor: not-allowed;
+    background: rgba(229, 190, 103, 0.14);
+    border-color: rgba(229, 190, 103, 0.45);
+    color: var(--gold-light);
+  }
+
+  .done-toggle.locked.checked {
+    background: rgba(30, 130, 83, 0.65);
+    border-color: rgba(126, 227, 176, 0.65);
+    color: #ffffff;
+  }
+
+  .bottom-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .btn-sub {
+    border-radius: 14px;
+    padding: 12px 10px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    border: 1px solid rgba(229, 190, 103, 0.38);
+    background: rgba(255, 248, 233, 0.1);
+    color: var(--cream);
+  }
+
+  .btn-sub.danger {
+    background: rgba(201, 42, 55, 0.24);
+    border-color: rgba(201, 42, 55, 0.6);
+    color: #ffd6d9;
+  }
+
+  /* 彈窗 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(5, 18, 13, 0.78);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-box {
+    width: min(100%, 360px);
+    background: linear-gradient(160deg, #164432, #0b241a);
+    border: 1.5px solid var(--gold-main);
+    border-radius: 24px;
+    padding: 22px 18px 18px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62);
+  }
+
+  .modal-icon { font-size: 36px; margin-bottom: 8px; }
+  .modal-title { margin: 0 0 8px; font-size: 18px; font-weight: 900; color: var(--gold-light); }
+  .modal-desc { margin: 0 0 16px; font-size: 13px; line-height: 1.6; color: var(--text-muted); }
+
+  .modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .modal-btn {
+    border: 0;
+    border-radius: 14px;
+    padding: 12px 10px;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .modal-btn.cancel {
+    background: rgba(255, 248, 233, 0.12);
+    color: var(--cream);
+    border: 1px solid rgba(255, 248, 233, 0.22);
+  }
+
+  .modal-btn.confirm {
+    background: linear-gradient(135deg, var(--red-main), var(--red-dark));
+    color: #ffffff;
+  }
+
+  .modal-btn.gold {
+    background: linear-gradient(135deg, #f7dc8e, var(--gold-main));
+    color: #2b1f08;
+  }
+
+  .hidden-el { display: none !important; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(14, 43, 32, 0.95);
+    border: 1px solid var(--gold-main);
+    color: var(--gold-light);
+    font-size: 13px;
+    font-weight: 800;
+    padding: 10px 18px;
+    border-radius: 999px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 100;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    white-space: nowrap;
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+<!-- 全螢幕防偷窺聖誕布幕 -->
+<div class="privacy-curtain" id="privacy-curtain">
+  <div style="font-size:56px;margin-bottom:12px;">🎄🕵️‍♂️</div>
+  <h2 style="margin:0;font-size:22px;font-weight:900;color:#fae4a7;">防偷窺遮蔽中</h2>
+  <p style="margin:8px 0 0;font-size:13px;color:#c2d6ca;">已暫時隱藏所有人的秘密任務</p>
+  <div style="margin-top:20px;padding:9px 18px;border-radius:999px;background:rgba(229,190,103,0.18);border:1px solid rgba(229,190,103,0.5);color:#fae4a7;font-size:12px;font-weight:800;">
+    👆 點擊畫面任意處解除遮蔽
+  </div>
+</div>
+
+<div class="app-wrap">
+  <main class="panel">
+    <!-- 頂部標題與人聲配樂開關 -->
+    <header class="header">
+      <div>
+        <div class="kicker">👑 HOST MISSION CONTROL ✦</div>
+        <h1>秘密任務｜主持人管理版</h1>
+        <p class="subtitle">查看所有人任務・隨機選一位玩家監督你</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="bgm-btn" class="bgm-btn" aria-pressed="false" title="女高音人聲＋鈴鐺副歌">🎤 配樂 關</button>
+        <button type="button" id="sound-btn" class="sound-btn" aria-label="切換音效開關" aria-pressed="true" title="音效開關">🔊</button>
+      </div>
+    </header>
+
+    <!-- 房號與雲端連線設定列 -->
+    <section class="vault-bar">
+      <div class="vault-top">
+        <div class="vault-meta">
+          <span>🏠 任務房號</span>
+          <button type="button" id="vault-sync-badge" class="vault-badge local">
+            <span class="vault-dot"></span>連線中…
+          </button>
+        </div>
+        <button type="button" id="copy-player-link-btn" class="vault-share-btn">🔗 複製玩家版連結</button>
+      </div>
+      <div class="vault-edit-row">
+        <input type="text" id="vault-room-input" class="vault-room-input" maxlength="16" placeholder="輸入任務房號">
+        <button type="button" id="vault-switch-btn" class="vault-switch-btn">切換房間</button>
+      </div>
+      <div class="vault-guide" id="vault-guide-bar">
+        <span>📱 目前為本機模式（多機連線請點右側連接）</span>
+        <button type="button" id="vault-open-cloud-btn" class="vault-setup-btn">☁️ 連接資料庫</button>
+      </div>
+    </section>
+
+    <!-- 置頂防偷窺與手動同步控制列 -->
+    <div class="sticky-bar">
+      <button type="button" id="privacy-curtain-btn" class="btn-curtain">🙈 一鍵全螢幕防偷窺遮蔽</button>
+      <button type="button" id="refresh-btn" class="btn-sync" title="立即同步最新名單">🔄 更新</button>
+    </div>
+
+    <!-- 區塊 1：主持人自己的任務 & 隨機抽選監督玩家 -->
+    <section class="section-box">
+      <div class="section-head">
+        <span class="section-title">👑 主持人的秘密任務</span>
+        <span style="font-size:11px;color:#c2d6ca;">牌庫剩餘 <strong id="remain-count" style="color:#fae4a7;">30</strong> 張</span>
+      </div>
+
+      <div class="host-mission-card" id="host-mission-card" role="button" tabindex="0"></div>
+
+      <div id="host-name-wrap" class="hidden-el">
+        <input type="text" id="host-name-input" class="name-input" placeholder="輸入主持人名字（預設：主持人）" maxlength="16">
+      </div>
+
+      <button type="button" id="host-draw-btn" class="btn-gold">🎲 抽取主持人自己的秘密任務</button>
+
+      <!-- 隨機抽選一位玩家監督主持人 -->
+      <div class="sup-assign-box">
+        <div class="sup-current">
+          <span style="color:#fae4a7;">👀 主持人任務監督人：</span>
+          <span id="sup-current-name" style="color:#ffffff;">尚未抽選</span>
+        </div>
+        <button type="button" id="pick-sup-btn" class="btn-roulette">🎲 隨機選一位玩家看我有沒有達成</button>
+      </div>
+    </section>
+
+    <!-- 區塊 2：所有人（含主持人）任務總覽與完成度統計 -->
+    <section class="section-box">
+      <div class="section-head">
+        <span class="section-title">📋 所有人秘密任務總覽</span>
+        <button type="button" id="toggle-list-shield-btn" class="toggle-all-btn">👁️ 顯示全部任務</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-val" id="stat-total">0</div>
+          <div class="stat-lbl">總抽籤人數</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="stat-done">0</div>
+          <div class="stat-lbl">已完成人數</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="stat-rate">0%</div>
+          <div class="stat-lbl">任務完成率</div>
+        </div>
+      </div>
+
+      <div class="host-list" id="host-list"></div>
+
+      <div class="bottom-actions">
+        <button type="button" id="copy-stats-btn" class="btn-sub">📋 複製統計結果</button>
+        <button type="button" id="reset-btn" class="btn-sub danger">🔄 重新洗牌清空</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 重新洗牌確認彈窗 -->
+<div class="modal-backdrop" id="reset-modal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-icon">🎄🔄</div>
+    <h2 class="modal-title">確定要重新洗牌嗎？</h2>
+    <p class="modal-desc">將會清空所有玩家與主持人的任務紀錄，並自動解鎖所有玩家手機開始新一輪。</p>
+    <div class="modal-actions">
+      <button type="button" class="modal-btn cancel" id="reset-cancel">先不要</button>
+      <button type="button" class="modal-btn confirm" id="reset-confirm">確定重設</button>
+    </div>
+  </div>
+</div>
+
+<!-- 任務雲端資料庫設定彈窗 -->
+<div class="modal-backdrop" id="vault-cloud-modal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-icon">☁️🔐</div>
+    <h2 class="modal-title">任務資料庫連線設定</h2>
+    <p class="modal-desc" style="text-align:left;">
+      可貼上同一組 <strong>Firebase Realtime Database</strong> 網址（自動獨立儲存於任務區，不影響禮物系統），連線後點「🔗 複製玩家版連結」傳給大家即可！
+    </p>
+    <input type="url" id="vault-db-input" class="name-input" style="font-size:13px;" placeholder="https://xxx-default-rtdb.firebaseio.com">
+    <div class="modal-actions">
+      <button type="button" class="modal-btn cancel" id="vault-use-local-btn">📱 改用本機</button>
+      <button type="button" class="modal-btn gold" id="vault-save-db-btn">✅ 測試並啟用</button>
+    </div>
+    <button type="button" class="modal-btn cancel" id="vault-cloud-close-btn" style="width:100%;margin-top:8px;">關閉</button>
+  </div>
+</div>
+
+<!-- 浮動提示 Toast -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* 30 個聖誕秘密任務牌庫 */
+  const MISSIONS = [
+    "讓一個人主動跟你擊掌",
+    "讓別人主動叫你的名字",
+    "讓一個人稱讚你的穿搭",
+    "讓別人主動問你拿到什麼禮物",
+    "讓一個人跟你合照",
+    "讓別人主動跟你說謝謝",
+    "自然地讓別人說出「真的假的」",
+    "讓一個人主動提到聖誕節",
+    "讓別人跟著你一起笑",
+    "讓一個人主動推薦餐廳",
+    "偷偷整理衣服三次",
+    "喝水三次，但不能連續",
+    "找機會換一次座位",
+    "跟三個不同的人對到眼",
+    "自然地說出同一個人的名字三次",
+    "讓別人主動幫你拿東西",
+    "讓一個人主動坐到你旁邊",
+    "讓別人主動問你的意見",
+    "讓某個人主動跟你猜拳",
+    "讓主持人主動跟你互動一次",
+    "讓一個人主動跟你碰杯",
+    "讓別人主動問你現在幾點",
+    "讓一個人主動分享零食",
+    "讓別人主動幫你拍照",
+    "讓一個人說出「好可愛」",
+    "讓別人主動跟你聊最近的生活",
+    "讓某個人主動問你在看什麼",
+    "讓別人主動說出「我不知道」",
+    "讓主持人主動叫你的名字",
+    "讓一個人主動跟你說聖誕快樂"
+  ];
+
+  const MISSION_DB_STORAGE_KEY = 'xmas_mission_rtdb_endpoint';
+  const MISSION_TOKEN_STORAGE_KEY = 'xmas_mission_device_token';
+  const MISSION_RTDB_ROOT = 'xmas_mission_vaults';
+  const HOLD_EXPIRE_MS = 10 * 60 * 1000;
+
+  function getOrCreateMissionToken() {
+    try {
+      let tk = localStorage.getItem(MISSION_TOKEN_STORAGE_KEY);
+      if (!tk) {
+        tk = 'mtk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(MISSION_TOKEN_STORAGE_KEY, tk);
+      }
+      return tk;
+    } catch (e) {
+      return 'mtk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+    }
+  }
+  const MISSION_DEVICE_TOKEN = getOrCreateMissionToken();
+
+  let missionRoomCode = 'MISSION2026';
+  let missionDbEndpoint = '';
+  let missionSyncMode = 'local';
+  let missionPollHandle = null;
+
+  let missionClaimsMap = {};
+  let missionHoldsMap = {};
+  let assignedHostSupervisor = null;
+  let missionRoundEpoch = 0;
+
+  let hostPhase = 'ready';
+  let hostMissionIdx = null;
+  let hostRegisteredName = '';
+  let hostCardShielded = false;
+  let listAllShielded = true;
+  let isPickingSupervisor = false;
+  let isClaimingHost = false;
+  let isSubmittingHost = false;
+  let soundEnabled = true;
+  let bgmEnabled = false;
+  let bgmTimer = null;
+  let bgmNoteIdx = 0;
+  let audioCtx = null;
+  let toastTimer = null;
+
+  /* DOM 參照 */
+  const privacyCurtain = document.getElementById('privacy-curtain');
+  const privacyCurtainBtn = document.getElementById('privacy-curtain-btn');
+  const refreshBtn = document.getElementById('refresh-btn');
+  const bgmBtn = document.getElementById('bgm-btn');
+  const soundBtn = document.getElementById('sound-btn');
+  const vaultSyncBadgeEl = document.getElementById('vault-sync-badge');
+  const copyPlayerLinkBtn = document.getElementById('copy-player-link-btn');
+  const vaultRoomInputEl = document.getElementById('vault-room-input');
+  const vaultSwitchBtn = document.getElementById('vault-switch-btn');
+  const vaultGuideBarEl = document.getElementById('vault-guide-bar');
+  const vaultOpenCloudBtn = document.getElementById('vault-open-cloud-btn');
+  const vaultCloudModal = document.getElementById('vault-cloud-modal');
+  const vaultDbInputEl = document.getElementById('vault-db-input');
+  const vaultSaveDbBtn = document.getElementById('vault-save-db-btn');
+  const vaultUseLocalBtn = document.getElementById('vault-use-local-btn');
+  const vaultCloudCloseBtn = document.getElementById('vault-cloud-close-btn');
+
+  const remainCountEl = document.getElementById('remain-count');
+  const hostMissionCardEl = document.getElementById('host-mission-card');
+  const hostNameWrapEl = document.getElementById('host-name-wrap');
+  const hostNameInputEl = document.getElementById('host-name-input');
+  const hostDrawBtn = document.getElementById('host-draw-btn');
+
+  const supCurrentNameEl = document.getElementById('sup-current-name');
+  const pickSupBtn = document.getElementById('pick-sup-btn');
+
+  const toggleListShieldBtn = document.getElementById('toggle-list-shield-btn');
+  const statTotalEl = document.getElementById('stat-total');
+  const statDoneEl = document.getElementById('stat-done');
+  const statRateEl = document.getElementById('stat-rate');
+  const hostListEl = document.getElementById('host-list');
+  const copyStatsBtn = document.getElementById('copy-stats-btn');
+  const resetBtn = document.getElementById('reset-btn');
+  const resetModal = document.getElementById('reset-modal');
+  const toastEl = document.getElementById('toast');
+
+  /* =========================================
+     Web Audio API 音效與《All I Want for Christmas Is You》女高音人聲＋鈴鐺副歌
+     ========================================= */
+  function ensureAudio() {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }
+
+  function playTone(freq, delay, duration, type, vol) {
+    if (!soundEnabled || !audioCtx) return;
+    try {
+      const now = audioCtx.currentTime + (delay || 0);
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol || 0.09, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch (e) {}
+  }
+
+  function playTapSound() { ensureAudio(); playTone(740, 0, 0.065, 'triangle', 0.07); }
+  function playTickSound(step) { ensureAudio(); playTone(500 + (step % 5) * 75, 0, 0.05, 'triangle', 0.07); }
+  function playSparkleSound() {
+    ensureAudio();
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, i * 0.06, 0.34, 'sine', 0.1));
+  }
+  function playCheckSound(isDone) {
+    ensureAudio();
+    if (isDone) { playTone(587.33, 0, 0.12, 'sine', 0.1); playTone(880, 0.08, 0.24, 'sine', 0.11); }
+    else { playTone(440, 0, 0.12, 'triangle', 0.07); }
+  }
+  function playErrorSound() { ensureAudio(); playTone(220, 0, 0.11, 'sawtooth', 0.07); playTone(185, 0.11, 0.14, 'sawtooth', 0.07); }
+
+  const N = {
+    R: 0,
+    D3: 146.83, E3: 164.81, FS3: 185.00, G3: 196.00, A3: 220.00, B3: 246.94,
+    C4: 261.63, CS4: 277.18, D4: 293.66, E4: 329.63, FS4: 369.99,
+    G4: 392.00, GS4: 415.30, A4: 440.00, AS4: 466.16, B4: 493.88,
+    C5: 523.25, CS5: 554.37, D5: 587.33, DS5: 622.25, E5: 659.25, F5: 698.46, FS5: 739.99, G5: 783.99, A5: 880.00
+  };
+
+  // Wham! - Last Christmas 副歌精準音高版（D 大調，108 BPM，逐音校對十二平均律）
+  // [主旋律頻率, 十六分音符拍數(1拍=138ms，每小節16拍), 低音根音頻率, 雪橇鈴]
+  const LAST_XMAS_CHORUS = [
+    // 第 1-2 小節 (Dmaj7: F#5 - F#5 E5 - A4 - F#5 F#5 G5 F#5 E5)
+    [N.FS5, 6, N.D3, 1], [N.FS5, 2, 0, 0], [N.E5, 4, N.A3, 1], [N.A4, 4, 0, 1],
+    [N.FS5, 2, N.D3, 1], [N.FS5, 2, 0, 0], [N.G5, 2, 0, 1], [N.FS5, 2, 0, 0], [N.E5, 6, N.A3, 1], [N.R, 2, 0, 0],
+    // 第 3-4 小節 (Bm7: E5 F#5 G5 F#5 E5 - D5 - E5 F#5 E5 - D5)
+    [N.E5, 2, N.B3, 1], [N.FS5, 2, 0, 0], [N.G5, 2, 0, 1], [N.FS5, 2, 0, 0], [N.E5, 4, N.FS3, 1], [N.D5, 4, 0, 1],
+    [N.E5, 2, N.B3, 1], [N.FS5, 2, 0, 0], [N.E5, 4, 0, 1], [N.D5, 6, N.FS3, 1], [N.R, 2, 0, 0],
+    // 第 5-6 小節 (Em7: G5 - G5 F#5 - B4 - G5 G5 A5 G5 F#5)
+    [N.G5, 6, N.E3, 1], [N.G5, 2, 0, 0], [N.FS5, 4, N.B3, 1], [N.B4, 4, 0, 1],
+    [N.G5, 2, N.E3, 1], [N.G5, 2, 0, 0], [N.A5, 2, 0, 1], [N.G5, 2, 0, 0], [N.FS5, 6, N.B3, 1], [N.R, 2, 0, 0],
+    // 第 7-8 小節 (A7sus4 -> A7: F#5 G5 A5 G5 F#5 - E5 - D5 - E5 - D5)
+    [N.FS5, 2, N.A3, 1], [N.G5, 2, 0, 0], [N.A5, 2, 0, 1], [N.G5, 2, 0, 0], [N.FS5, 4, N.E3, 1], [N.E5, 4, 0, 1],
+    [N.D5, 4, N.A3, 1], [N.E5, 4, 0, 1], [N.D5, 6, N.A3, 1], [N.R, 2, 0, 0]
+  ];
+
+  let sleighNoiseBuffer = null;
+  function getSleighNoiseBuffer() {
+    if (!audioCtx) return null;
+    if (!sleighNoiseBuffer) {
+      const len = Math.floor(audioCtx.sampleRate * 0.065);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.3));
+      }
+      sleighNoiseBuffer = buf;
+    }
+    return sleighNoiseBuffer;
+  }
+
+  /* 精準音準人聲＋80s 電鋼琴合成（鎖定標準頻率，無滑音偏調） */
+  function playVocalLeadNote(freq, durationSec) {
+    if (!audioCtx || !freq) return;
+    const now = audioCtx.currentTime;
+    const holdDur = Math.max(0.14, durationSec * 0.94);
+
+    // 主音鎖定精準頻率（完全取消低音起滑）
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    osc1.type = 'triangle';
+    osc2.type = 'sawtooth';
+    osc1.frequency.setValueAtTime(freq, now);
+    osc2.frequency.setValueAtTime(freq, now);
+
+    // 僅在長音後半段加入極輕微抖音
+    const vibOsc = audioCtx.createOscillator();
+    const vibGain = audioCtx.createGain();
+    vibOsc.frequency.setValueAtTime(5.2, now);
+    vibGain.gain.setValueAtTime(0, now);
+    if (durationSec >= 0.45) {
+      vibGain.gain.linearRampToValueAtTime(freq * 0.004, now + 0.24);
+    }
+    vibOsc.connect(vibGain);
+    vibGain.connect(osc1.frequency);
+    vibGain.connect(osc2.frequency);
+
+    // 溫潤共振峰低通濾波（保留基頻清晰音準）
+    const lpFilter = audioCtx.createBiquadFilter();
+    lpFilter.type = 'lowpass';
+    lpFilter.frequency.setValueAtTime(freq * 3.2, now);
+    lpFilter.Q.setValueAtTime(1.8, now);
+
+    const osc1Gain = audioCtx.createGain();
+    osc1Gain.gain.setValueAtTime(0.75, now);
+    const osc2Gain = audioCtx.createGain();
+    osc2Gain.gain.setValueAtTime(0.32, now);
+
+    const masterVocalGain = audioCtx.createGain();
+    masterVocalGain.gain.setValueAtTime(0.0001, now);
+    masterVocalGain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+    masterVocalGain.gain.setValueAtTime(0.095, now + holdDur * 0.78);
+    masterVocalGain.gain.exponentialRampToValueAtTime(0.0001, now + holdDur + 0.07);
+
+    osc1.connect(osc1Gain);
+    osc2.connect(osc2Gain);
+    osc1Gain.connect(lpFilter);
+    osc2Gain.connect(lpFilter);
+    lpFilter.connect(masterVocalGain);
+    masterVocalGain.connect(audioCtx.destination);
+
+    osc1.start(now);
+    osc2.start(now);
+    vibOsc.start(now);
+    osc1.stop(now + holdDur + 0.09);
+    osc2.stop(now + holdDur + 0.09);
+    vibOsc.stop(now + holdDur + 0.09);
+  }
+
+  function playSingleBellNote(freq, durationSec, volume) {
+    if (!audioCtx || !freq) return;
+    const now = audioCtx.currentTime;
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, now);
+
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq * 2, now);
+
+    const osc2Gain = audioCtx.createGain();
+    osc2Gain.gain.setValueAtTime(0.15, now);
+
+    const release = Math.min(0.65, Math.max(0.2, durationSec * 1.1));
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + release);
+
+    osc1.connect(gain);
+    osc2.connect(osc2Gain);
+    osc2Gain.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + release + 0.02);
+    osc2.stop(now + release + 0.02);
+  }
+
+  function playChristmasBell(freq, durationSec, bassFreq, withSleigh) {
+    if (!soundEnabled || !audioCtx) return;
+    try {
+      const now = audioCtx.currentTime;
+
+      // 1. 女高音人聲主唱聲部（最嗨高潮加上八度高音和聲）
+      if (freq > 0) {
+        playVocalLeadNote(freq, durationSec);
+        playSingleBellNote(freq * 2, durationSec * 0.85, 0.028);
+      }
+
+      // 2. 低音和弦伴奏
+      if (bassFreq > 0) {
+        playSingleBellNote(bassFreq, durationSec * 1.25, 0.032);
+      }
+
+      // 3. 輕脆雪橇鈴聲
+      if (withSleigh) {
+        const buf = getSleighNoiseBuffer();
+        if (buf) {
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buf;
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(6800, now);
+          filter.Q.setValueAtTime(4.0, now);
+
+          const nGain = audioCtx.createGain();
+          nGain.gain.setValueAtTime(0.022, now);
+          nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+
+          noise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(audioCtx.destination);
+          noise.start(now);
+          noise.stop(now + 0.065);
+        }
+      }
+    } catch (e) {}
+  }
+
+  function scheduleNextBgmNote() {
+    if (!bgmEnabled) return;
+    const item = LAST_XMAS_CHORUS[bgmNoteIdx % LAST_XMAS_CHORUS.length];
+    const freq = item[0];
+    const units = item[1];
+    const bassFreq = item[2];
+    const withSleigh = Boolean(item[3]);
+    // 108 BPM 經典節奏（每格十六分音符 138ms）
+    const ms = units * 138;
+    if (audioCtx) {
+      playChristmasBell(freq, ms / 1000, bassFreq, withSleigh);
+    }
+    bgmNoteIdx++;
+    bgmTimer = setTimeout(scheduleNextBgmNote, ms);
+  }
+
+  function toggleBgm() {
+    ensureAudio();
+    bgmEnabled = !bgmEnabled;
+    bgmBtn.textContent = bgmEnabled ? '🎤 配樂 開' : '🎤 配樂 關';
+    bgmBtn.classList.toggle('playing', bgmEnabled);
+    bgmBtn.setAttribute('aria-pressed', String(bgmEnabled));
+    clearTimeout(bgmTimer);
+    bgmTimer = null;
+    if (bgmEnabled) {
+      bgmNoteIdx = 0;
+      scheduleNextBgmNote();
+      showToast('🎤 正在播放聖誕經典旋律：Last Christmas');
+    }
+  }
+
+  /* =========================================
+     工具與資料同步
+     ========================================= */
+  function sanitizeMissionRoom(str) {
+    const clean = String(str || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    return clean || 'MISSION2026';
+  }
+
+  function vaultCacheKey() { return `xmas_mission_vault_cache_${missionRoomCode}`; }
+  function formatTime(date) { return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`; }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2500);
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function getSortedClaims() {
+    return Object.values(missionClaimsMap)
+      .filter((item) => item && typeof item === 'object')
+      .sort((a, b) => Number(a.claimedAt || 0) - Number(b.claimedAt || 0));
+  }
+
+  function getHostClaim() {
+    return getSortedClaims().find((r) => r.isHost) || null;
+  }
+
+  function updateVaultSyncBadge(mode) {
+    if (mode === 'rtdb') {
+      vaultSyncBadgeEl.innerHTML = '<span class="vault-dot"></span>☁️ 雲端同步中';
+      vaultSyncBadgeEl.className = 'vault-badge';
+      vaultGuideBarEl.classList.remove('show');
+    } else {
+      vaultSyncBadgeEl.innerHTML = '<span class="vault-dot"></span>📱 本機模式';
+      vaultSyncBadgeEl.className = 'vault-badge local';
+      vaultGuideBarEl.classList.add('show');
+    }
+  }
+
+  function applyVaultSnapshot(data) {
+    const safe = data && typeof data === 'object' ? data : {};
+    const cleanClaims = {};
+    if (safe.claims && typeof safe.claims === 'object') {
+      Object.keys(safe.claims).forEach((k) => {
+        if (safe.claims[k] !== null && safe.claims[k] !== undefined) cleanClaims[k] = safe.claims[k];
+      });
+    }
+    const cleanHolds = {};
+    if (safe.holds && typeof safe.holds === 'object') {
+      Object.keys(safe.holds).forEach((k) => {
+        if (safe.holds[k] !== null && safe.holds[k] !== undefined) cleanHolds[k] = safe.holds[k];
+      });
+    }
+
+    missionClaimsMap = cleanClaims;
+    missionHoldsMap = cleanHolds;
+    assignedHostSupervisor = safe.hostSupervisor && typeof safe.hostSupervisor === 'object' ? safe.hostSupervisor : null;
+    if (Number(safe.roundEpoch || 0) > missionRoundEpoch) {
+      missionRoundEpoch = Number(safe.roundEpoch);
+    }
+
+    const existingHost = getHostClaim();
+    if (existingHost) {
+      hostPhase = 'locked';
+      hostMissionIdx = existingHost.missionIdx;
+      hostRegisteredName = existingHost.name;
+    } else if (hostPhase === 'locked') {
+      hostPhase = 'ready';
+      hostMissionIdx = null;
+      hostRegisteredName = '';
+    }
+
+    renderAll();
+  }
+
+  function loadLocalVault() {
+    try {
+      const raw = localStorage.getItem(vaultCacheKey());
+      applyVaultSnapshot(raw ? JSON.parse(raw) : { claims: {}, holds: {}, hostSupervisor: null, roundEpoch: missionRoundEpoch });
+    } catch (e) {
+      applyVaultSnapshot({ claims: {}, holds: {}, hostSupervisor: null, roundEpoch: missionRoundEpoch });
+    }
+  }
+
+  function saveLocalVault() {
+    try {
+      localStorage.setItem(vaultCacheKey(), JSON.stringify({
+        claims: missionClaimsMap,
+        holds: missionHoldsMap,
+        hostSupervisor: assignedHostSupervisor,
+        roundEpoch: missionRoundEpoch,
+        updatedAt: Date.now()
+      }));
+    } catch (e) {}
+  }
+
+  function vaultRoomUrl(subPath) {
+    const base = `${missionDbEndpoint}/${MISSION_RTDB_ROOT}/${encodeURIComponent(missionRoomCode)}`;
+    return subPath ? `${base}/${subPath}.json` : `${base}.json`;
+  }
+
+  async function fetchRtdbVault() {
+    if (!missionDbEndpoint) return;
+    try {
+      const res = await fetch(vaultRoomUrl(''));
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      applyVaultSnapshot(data || { claims: {}, holds: {}, hostSupervisor: null, roundEpoch: missionRoundEpoch });
+    } catch (e) {
+      console.warn('Mission Host RTDB fetch error:', e);
+    }
+  }
+
+  function isMissionHeldByOther(idx) {
+    const hold = missionHoldsMap && missionHoldsMap[idx];
+    if (!hold || !hold.token) return false;
+    if (hold.token === MISSION_DEVICE_TOKEN) return false;
+    return (Date.now() - Number(hold.ts || 0)) < HOLD_EXPIRE_MS;
+  }
+
+  function getShuffledFreeMissionIndices(ignoreHolds) {
+    const list = [];
+    for (let i = 0; i < MISSIONS.length; i++) {
+      if (missionClaimsMap[i]) continue;
+      if (!ignoreHolds && isMissionHeldByOther(i)) continue;
+      list.push(i);
+    }
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+
+  async function tryHoldMissionIndex(idx) {
+    const holdPayload = { token: MISSION_DEVICE_TOKEN, ts: Date.now() };
+    if (missionSyncMode !== 'rtdb' || !missionDbEndpoint) {
+      missionHoldsMap[idx] = holdPayload;
+      saveLocalVault();
+      return true;
+    }
+    try {
+      const res = await fetch(vaultRoomUrl(`holds/${idx}`), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'If-Match': 'null_etag' },
+        body: JSON.stringify(holdPayload)
+      });
+      if (res.ok) { missionHoldsMap[idx] = holdPayload; return true; }
+      return false;
+    } catch (e) { return false; }
+  }
+
+  async function releaseMissionHold(idx) {
+    if (typeof idx !== 'number') return;
+    if (missionHoldsMap[idx] && missionHoldsMap[idx].token === MISSION_DEVICE_TOKEN) delete missionHoldsMap[idx];
+    if (missionSyncMode !== 'rtdb' || !missionDbEndpoint) { saveLocalVault(); return; }
+    try { await fetch(vaultRoomUrl(`holds/${idx}`), { method: 'DELETE' }); } catch (e) {}
+  }
+
+  async function saveClaimAtomic(idx, claimPayload) {
+    if (missionSyncMode !== 'rtdb' || !missionDbEndpoint) {
+      loadLocalVault();
+      if (missionClaimsMap[idx]) return { ok: false, conflict: true };
+      missionClaimsMap[idx] = claimPayload;
+      saveLocalVault();
+      return { ok: true, conflict: false };
+    }
+    const res = await fetch(vaultRoomUrl(`claims/${idx}`), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'If-Match': 'null_etag' },
+      body: JSON.stringify(claimPayload)
+    });
+    if (res.ok) { missionClaimsMap[idx] = claimPayload; saveLocalVault(); return { ok: true, conflict: false }; }
+    if (res.status === 412) return { ok: false, conflict: true };
+    throw new Error('HTTP ' + res.status);
+  }
+
+  async function persistHostSupervisor(supObj) {
+    assignedHostSupervisor = supObj;
+    saveLocalVault();
+    if (missionSyncMode === 'rtdb' && missionDbEndpoint) {
+      try {
+        await fetch(vaultRoomUrl('hostSupervisor'), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(supObj)
+        });
+      } catch (e) {
+        showToast('⚠️ 監督人同步失敗，請檢查網路');
+      }
+    }
+  }
+
+  async function persistClaimCompleted(missionIdx, completedVal) {
+    saveLocalVault();
+    if (missionSyncMode === 'rtdb' && missionDbEndpoint) {
+      try {
+        await fetch(vaultRoomUrl(`claims/${missionIdx}/completed`), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Boolean(completedVal))
+        });
+      } catch (e) {
+        showToast('⚠️ 雲端更新失敗，已暫存本機');
+      }
+    }
+  }
+
+  async function persistVaultFullReset(nextEpoch) {
+    missionClaimsMap = {};
+    missionHoldsMap = {};
+    assignedHostSupervisor = null;
+    missionRoundEpoch = nextEpoch;
+    hostPhase = 'ready';
+    hostMissionIdx = null;
+    hostRegisteredName = '';
+    saveLocalVault();
+
+    if (missionSyncMode === 'rtdb' && missionDbEndpoint) {
+      try {
+        await fetch(vaultRoomUrl(''), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            claims: {},
+            holds: {},
+            hostSupervisor: null,
+            roundEpoch: nextEpoch,
+            updatedAt: Date.now()
+          })
+        });
+      } catch (e) {
+        showToast('⚠️ 雲端重設失敗，請檢查網路');
+      }
+    }
+  }
+
+  function startMissionPolling() {
+    clearInterval(missionPollHandle);
+    if (missionSyncMode === 'rtdb' && missionDbEndpoint) {
+      fetchRtdbVault();
+      missionPollHandle = setInterval(fetchRtdbVault, 3500);
+    }
+  }
+
+  /* =========================================
+     介面渲染
+     ========================================= */
+  function renderHostOwnCard() {
+    const remain = Math.max(0, MISSIONS.length - Object.keys(missionClaimsMap).length);
+    remainCountEl.textContent = remain;
+
+    if (hostPhase === 'drawn' && typeof hostMissionIdx === 'number') {
+      hostNameWrapEl.classList.remove('hidden-el');
+      hostDrawBtn.disabled = isSubmittingHost;
+      hostDrawBtn.textContent = isSubmittingHost ? '⏳ 正在登記…' : '🔒 確認登記主持人任務';
+
+      hostMissionCardEl.innerHTML = hostCardShielded
+        ? `<div style="font-size:28px;">🙈</div><div style="font-weight:900;margin-top:4px;">主持人任務遮蔽中（點擊顯示）</div>`
+        : `<div style="font-size:11.5px;font-weight:800;color:#b52d3a;">🎯 主持人的秘密任務</div><p class="host-mission-text">${escapeHtml(MISSIONS[hostMissionIdx])}</p><div style="font-size:11px;color:#5b7066;margin-top:6px;">👁️ 點擊可暫時遮蔽</div>`;
+    } else if (hostPhase === 'locked' && typeof hostMissionIdx === 'number') {
+      hostNameWrapEl.classList.add('hidden-el');
+      hostDrawBtn.disabled = true;
+      hostDrawBtn.textContent = `✅ 主持人「${hostRegisteredName}」已登記任務`;
+
+      const hostClaim = getHostClaim();
+      const doneTag = hostClaim && hostClaim.completed ? '✅ 監督人已判定達成' : '⏳ 任務進行中';
+
+      hostMissionCardEl.innerHTML = hostCardShielded
+        ? `<div style="font-size:28px;">🔒👑</div><div style="font-weight:900;margin-top:4px;">${escapeHtml(hostRegisteredName)} 的秘密任務已遮蔽</div><div style="font-size:11px;color:#5b7066;margin-top:4px;">👆 點擊查看｜${doneTag}</div>`
+        : `<div style="font-size:11.5px;font-weight:800;color:#b52d3a;">👑 ${escapeHtml(hostRegisteredName)} 的秘密任務（${doneTag}）</div><p class="host-mission-text">${escapeHtml(MISSIONS[hostMissionIdx])}</p><div style="font-size:11px;color:#5b7066;margin-top:6px;">🙈 點擊卡片可遮蔽</div>`;
+    } else {
+      hostNameWrapEl.classList.add('hidden-el');
+      hostDrawBtn.disabled = isClaimingHost || remain === 0;
+      hostDrawBtn.textContent = isClaimingHost ? '⏳ 抽卡中…' : (remain === 0 ? '🎄 任務已全數抽完' : '🎲 抽取主持人自己的秘密任務');
+
+      hostMissionCardEl.innerHTML = `
+        <div style="font-size:32px;">👑🎁</div>
+        <div style="font-size:15px;font-weight:900;margin-top:4px;">主持人尚未抽取秘密任務</div>
+        <div style="font-size:11.5px;color:#5b7066;margin-top:4px;">抽完後可隨機指定一位玩家監督你是否達成</div>
+      `;
+    }
+
+    if (!isPickingSupervisor) {
+      supCurrentNameEl.textContent = assignedHostSupervisor && assignedHostSupervisor.name
+        ? `${assignedHostSupervisor.name} ✅`
+        : '尚未抽選';
+      pickSupBtn.textContent = assignedHostSupervisor && assignedHostSupervisor.name
+        ? '🎲 重新隨機選一位玩家監督我'
+        : '🎲 隨機選一位玩家看我有沒有達成';
+    }
+  }
+
+  function renderAllPlayersList() {
+    const claimsList = getSortedClaims();
+    const total = claimsList.length;
+    const done = claimsList.filter((r) => r.completed).length;
+    const rate = total === 0 ? 0 : Math.round((done / total) * 100);
+
+    statTotalEl.textContent = total;
+    statDoneEl.textContent = done;
+    statRateEl.textContent = `${rate}%`;
+
+    toggleListShieldBtn.textContent = listAllShielded ? '👁️ 顯示全部任務' : '🙈 遮蔽全部任務';
+
+    if (total === 0) {
+      hostListEl.innerHTML = '<div class="host-empty">目前還沒有人抽秘密任務喔 🎄</div>';
+      return;
+    }
+
+    if (listAllShielded) {
+      hostListEl.innerHTML = `
+        <div class="host-empty" style="padding:26px 14px;background:rgba(255,248,233,0.05);border-radius:16px;border:1px dashed rgba(229,190,103,0.3);">
+          <div style="font-size:34px;margin-bottom:6px;">🙈🎄</div>
+          <div style="font-weight:900;color:#fae4a7;font-size:14px;">所有人任務明細已遮蔽防偷窺</div>
+          <div style="font-size:11.5px;margin-top:4px;">確認周圍無人偷看後，點右上角「👁️ 顯示全部任務」查看</div>
+        </div>
+      `;
+      return;
+    }
+
+    hostListEl.innerHTML = claimsList.map((rec, idx) => {
+      const isChosenSup = assignedHostSupervisor && assignedHostSupervisor.deviceToken === rec.deviceToken;
+      const isHostRec = Boolean(rec.isHost);
+      const toggleLabel = isHostRec
+        ? (rec.completed ? '🔒 ✅ 監督人已確認' : '🔒 👀 由監督人判定')
+        : (rec.completed ? '✅ 已完成' : '⬜ 未完成');
+      return `
+        <div class="player-row ${rec.completed ? 'done' : ''}">
+          <div class="player-info">
+            <div class="player-top">
+              <span class="player-idx">#${idx + 1}</span>
+              ${isHostRec ? '<span class="host-badge">👑 主持人</span>' : ''}
+              ${isChosenSup ? '<span class="sup-mini-badge">👀 監督主持人中</span>' : ''}
+              <span class="player-name">${escapeHtml(rec.name)}</span>
+              <span class="player-time">${escapeHtml(rec.time)}</span>
+            </div>
+            <div class="player-mission">${escapeHtml(rec.mission)}</div>
+          </div>
+          <button type="button" class="done-toggle ${rec.completed ? 'checked' : ''} ${isHostRec ? 'locked' : ''}" data-idx="${rec.missionIdx}" ${isHostRec ? 'data-host-locked="1" aria-disabled="true"' : ''}>
+            ${toggleLabel}
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderAll() {
+    renderHostOwnCard();
+    renderAllPlayersList();
+  }
+
+  /* =========================================
+     主持人抽自己的任務 & 隨機抽選監督玩家
+     ========================================= */
+  async function handleHostDraw() {
+    if (hostPhase !== 'ready' || isClaimingHost) return;
+    isClaimingHost = true;
+    renderHostOwnCard();
+
+    try {
+      if (missionSyncMode === 'rtdb' && missionDbEndpoint) await fetchRtdbVault();
+      else loadLocalVault();
+
+      const candidates = getShuffledFreeMissionIndices(false);
+      let acquiredIdx = null;
+      for (let i = 0; i < candidates.length; i++) {
+        if (await tryHoldMissionIndex(candidates[i])) {
+          acquiredIdx = candidates[i];
+          break;
+        }
+      }
+
+      if (acquiredIdx === null) {
+        playErrorSound();
+        showToast('🎄 目前沒有剩餘任務可抽！');
+        return;
+      }
+
+      hostPhase = 'drawn';
+      hostMissionIdx = acquiredIdx;
+      hostCardShielded = false;
+      playSparkleSound();
+      renderAll();
+    } catch (e) {
+      playErrorSound();
+      showToast('⚠️ 抽卡失敗，請檢查網路');
+    } finally {
+      isClaimingHost = false;
+      renderHostOwnCard();
+    }
+  }
+
+  async function handleHostSubmit() {
+    if (hostPhase !== 'drawn' || typeof hostMissionIdx !== 'number' || isSubmittingHost) return;
+    const hName = hostNameInputEl.value.trim() || '主持人';
+    isSubmittingHost = true;
+    renderHostOwnCard();
+
+    const idx = hostMissionIdx;
+    const payload = {
+      id: String(Date.now()) + '_host',
+      missionIdx: idx,
+      name: hName,
+      mission: MISSIONS[idx],
+      time: formatTime(new Date()),
+      claimedAt: Date.now(),
+      completed: false,
+      isHost: true,
+      deviceToken: MISSION_DEVICE_TOKEN
+    };
+
+    try {
+      const res = await saveClaimAtomic(idx, payload);
+      if (!res.ok) {
+        playErrorSound();
+        showToast('⚠️ 該任務剛被抽走，請重新抽取');
+        hostPhase = 'ready';
+        hostMissionIdx = null;
+        return;
+      }
+      await releaseMissionHold(idx);
+      hostPhase = 'locked';
+      hostRegisteredName = hName;
+      hostNameInputEl.value = '';
+      playSparkleSound();
+      showToast(`👑 已登記主持人「${hName}」的秘密任務！`);
+      renderAll();
+    } catch (e) {
+      playErrorSound();
+      showToast('❌ 登記失敗，請重試');
+    } finally {
+      isSubmittingHost = false;
+      renderAll();
+    }
+  }
+
+  pickSupBtn.addEventListener('click', async () => {
+    if (isPickingSupervisor) return;
+
+    if (missionSyncMode === 'rtdb' && missionDbEndpoint) {
+      await fetchRtdbVault();
+    } else {
+      loadLocalVault();
+    }
+
+    const hostClaim = getHostClaim();
+    if (!hostClaim) {
+      playErrorSound();
+      showToast('⚠️ 請先抽取並登記「主持人自己的秘密任務」喔！');
+      return;
+    }
+
+    const nonHostPlayers = getSortedClaims().filter((r) => !r.isHost && r.deviceToken);
+    if (nonHostPlayers.length === 0) {
+      playErrorSound();
+      showToast('⏳ 目前還沒有其他玩家登記任務，等玩家抽完再抽選！');
+      return;
+    }
+
+    isPickingSupervisor = true;
+    pickSupBtn.disabled = true;
+    pickSupBtn.textContent = '🎲 隨機抽選監督玩家中…';
+
+    let ticks = 0;
+    const totalTicks = 12;
+    const timer = setInterval(async () => {
+      ticks++;
+      const tempPlayer = nonHostPlayers[Math.floor(Math.random() * nonHostPlayers.length)];
+      supCurrentNameEl.textContent = `✨ ${tempPlayer.name}…`;
+      playTickSound(ticks);
+
+      if (ticks >= totalTicks) {
+        clearInterval(timer);
+        const chosen = nonHostPlayers[Math.floor(Math.random() * nonHostPlayers.length)];
+        const supObj = {
+          deviceToken: chosen.deviceToken,
+          name: chosen.name,
+          assignedAt: Date.now()
+        };
+        await persistHostSupervisor(supObj);
+        isPickingSupervisor = false;
+        pickSupBtn.disabled = false;
+        playSparkleSound();
+        renderAll();
+        showToast(`👀 已隨機指定【${chosen.name}】！他的手機將自動收到你的任務`);
+      }
+    }, 65);
+  });
+
+  /* =========================================
+     其餘互動事件
+     ========================================= */
+  hostDrawBtn.addEventListener('click', () => {
+    if (hostPhase === 'ready') handleHostDraw();
+    else if (hostPhase === 'drawn') handleHostSubmit();
+  });
+
+  hostMissionCardEl.addEventListener('click', () => {
+    if (hostPhase === 'drawn' || hostPhase === 'locked') {
+      hostCardShielded = !hostCardShielded;
+      playTapSound();
+      renderHostOwnCard();
+    }
+  });
+
+  toggleListShieldBtn.addEventListener('click', () => {
+    listAllShielded = !listAllShielded;
+    playTapSound();
+    renderAllPlayersList();
+  });
+
+  hostListEl.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.done-toggle');
+    if (!btn) return;
+    const idx = Number(btn.dataset.idx);
+    const rec = missionClaimsMap[idx];
+    if (!rec) return;
+    if (rec.isHost || btn.dataset.hostLocked === '1') {
+      playErrorSound();
+      showToast('👀 主持人自己的任務不能點擊確認，需由監督玩家判定喔！');
+      return;
+    }
+    rec.completed = !rec.completed;
+    playCheckSound(rec.completed);
+    renderAll();
+    await persistClaimCompleted(idx, rec.completed);
+  });
+
+  privacyCurtainBtn.addEventListener('click', () => {
+    playTapSound();
+    privacyCurtain.classList.add('open');
+  });
+
+  privacyCurtain.addEventListener('click', () => {
+    playTapSound();
+    privacyCurtain.classList.remove('open');
+  });
+
+  refreshBtn.addEventListener('click', async () => {
+    playTapSound();
+    if (missionSyncMode === 'rtdb') {
+      await fetchRtdbVault();
+      showToast('🔄 已更新最新玩家名單與監督判定');
+    } else {
+      loadLocalVault();
+      showToast('🔄 已重新讀取本機資料');
+    }
+  });
+
+  bgmBtn.addEventListener('click', toggleBgm);
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+    soundBtn.classList.toggle('muted', !soundEnabled);
+    soundBtn.setAttribute('aria-pressed', String(soundEnabled));
+    if (soundEnabled) playTapSound();
+  });
+
+  copyPlayerLinkBtn.addEventListener('click', () => {
+    let text = '';
+    const isWebHosted = /^https?:$/i.test(window.location.protocol);
+    if (isWebHosted) {
+      const shareUrl = new URL('mission_player.html', window.location.href);
+      shareUrl.searchParams.set('mroom', missionRoomCode);
+      if (missionSyncMode === 'rtdb' && missionDbEndpoint) {
+        shareUrl.searchParams.set('mdb', missionDbEndpoint);
+      }
+      text = `🎄 聖誕秘密任務（玩家專屬頁）\n🏠 任務房號：${missionRoomCode}\n🎯 點連結抽取你自己的秘密任務（每台手機限抽一次）：\n${shareUrl.toString()}`;
+    } else {
+      text = `🎄 聖誕秘密任務\n🏠 任務房號：${missionRoomCode}\n請開啟「mission_player.html」抽取你的專屬秘密任務！`;
+    }
+
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      playTapSound();
+      showToast('🔗 已複製「一般玩家版連結」，貼到群組即可！');
+    } catch (e) {
+      showToast('⚠️ 複製失敗，請手動分享');
+    }
+    document.body.removeChild(ta);
+  });
+
+  copyStatsBtn.addEventListener('click', () => {
+    const claimsList = getSortedClaims();
+    const total = claimsList.length;
+    const done = claimsList.filter((r) => r.completed).length;
+    const rate = total === 0 ? 0 : Math.round((done / total) * 100);
+
+    let text = `🎄 聖誕秘密任務・最終統計結果 🎄\n`;
+    text += `📊 總人數：${total} 人｜已完成：${done} 人｜完成率：${rate}%\n`;
+    if (assignedHostSupervisor && assignedHostSupervisor.name) {
+      text += `👀 主持人任務監督人：${assignedHostSupervisor.name}\n`;
+    }
+    text += `────────────────────\n`;
+    claimsList.forEach((r, i) => {
+      const mark = r.completed ? '✅' : '⬜';
+      const role = r.isHost ? ' [👑主持人]' : '';
+      text += `${i + 1}. ${mark} ${r.name}${role}：${r.mission}\n`;
+    });
+
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      playSparkleSound();
+      showToast('📋 已複製統計結果！');
+    } catch (e) {
+      showToast('⚠️ 複製失敗');
+    }
+    document.body.removeChild(ta);
+  });
+
+  resetBtn.addEventListener('click', () => { playTapSound(); resetModal.classList.add('open'); });
+  document.getElementById('reset-cancel').addEventListener('click', () => resetModal.classList.remove('open'));
+  document.getElementById('reset-confirm').addEventListener('click', async () => {
+    resetModal.classList.remove('open');
+    await persistVaultFullReset(Date.now());
+    playSparkleSound();
+    renderAll();
+    showToast('🔄 已重新洗牌並解鎖所有玩家手機！');
+  });
+
+  vaultSwitchBtn.addEventListener('click', () => {
+    missionRoomCode = sanitizeMissionRoom(vaultRoomInputEl.value);
+    vaultRoomInputEl.value = missionRoomCode;
+    missionRoundEpoch = 0;
+    hostPhase = 'ready';
+    hostMissionIdx = null;
+    playTapSound();
+    if (missionSyncMode === 'rtdb') startMissionPolling();
+    else loadLocalVault();
+    showToast(`🏠 已切換至任務房間：${missionRoomCode}`);
+  });
+
+  function openVaultCloudModal() { vaultDbInputEl.value = missionDbEndpoint; vaultCloudModal.classList.add('open'); }
+  function closeVaultCloudModal() { vaultCloudModal.classList.remove('open'); }
+  vaultSyncBadgeEl.addEventListener('click', openVaultCloudModal);
+  vaultOpenCloudBtn.addEventListener('click', openVaultCloudModal);
+  vaultCloudCloseBtn.addEventListener('click', closeVaultCloudModal);
+
+  vaultSaveDbBtn.addEventListener('click', async () => {
+    const raw = vaultDbInputEl.value.trim().replace(/\/+$/, '');
+    if (!/^https:\/\/.+/.test(raw)) {
+      playErrorSound();
+      showToast('⚠️ 請輸入正確的 https:// Firebase 網址');
+      return;
+    }
+    vaultSaveDbBtn.disabled = true;
+    vaultSaveDbBtn.textContent = '⏳ 測試中…';
+    try {
+      const testRes = await fetch(`${raw}/${MISSION_RTDB_ROOT}/${encodeURIComponent(missionRoomCode)}.json`);
+      if (!testRes.ok) throw new Error('HTTP ' + testRes.status);
+      missionDbEndpoint = raw;
+      try { localStorage.setItem(MISSION_DB_STORAGE_KEY, missionDbEndpoint); } catch (e) {}
+      missionSyncMode = 'rtdb';
+      updateVaultSyncBadge('rtdb');
+      startMissionPolling();
+      closeVaultCloudModal();
+      playSparkleSound();
+      showToast('☁️ 任務資料庫連線成功！快複製玩家版連結分享吧');
+    } catch (e) {
+      playErrorSound();
+      showToast('❌ 連線失敗，請確認網址與讀寫權限');
+    } finally {
+      vaultSaveDbBtn.disabled = false;
+      vaultSaveDbBtn.textContent = '✅ 測試並啟用';
+    }
+  });
+
+  vaultUseLocalBtn.addEventListener('click', () => {
+    clearInterval(missionPollHandle);
+    missionSyncMode = 'local';
+    missionDbEndpoint = '';
+    try { localStorage.removeItem(MISSION_DB_STORAGE_KEY); } catch (e) {}
+    updateVaultSyncBadge('local');
+    loadLocalVault();
+    closeVaultCloudModal();
+    showToast('📱 已切換為本機模式');
+  });
+
+  [resetModal, vaultCloudModal].forEach((m) => {
+    m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('open'); });
+  });
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === vaultCacheKey() && missionSyncMode === 'local') loadLocalVault();
+  });
+
+  function initHostVault() {
+    const params = new URLSearchParams(window.location.search);
+    const paramRoom = params.get('mroom');
+    const paramDb = params.get('mdb');
+    if (paramRoom) missionRoomCode = sanitizeMissionRoom(paramRoom);
+    vaultRoomInputEl.value = missionRoomCode;
+
+    let storedDb = '';
+    try { storedDb = localStorage.getItem(MISSION_DB_STORAGE_KEY) || ''; } catch (e) {}
+    const savedDb = paramDb || storedDb;
+    if (savedDb && /^https?:\/\//i.test(savedDb)) {
+      missionDbEndpoint = savedDb.replace(/\/+$/, '');
+      try { localStorage.setItem(MISSION_DB_STORAGE_KEY, missionDbEndpoint); } catch (e) {}
+      vaultDbInputEl.value = missionDbEndpoint;
+      missionSyncMode = 'rtdb';
+      updateVaultSyncBadge('rtdb');
+      startMissionPolling();
+    } else {
+      missionSyncMode = 'local';
+      updateVaultSyncBadge('local');
+      loadLocalVault();
+    }
+    renderAll();
+  }
+
+  /* 飄雪背景 */
+  const canvas = document.getElementById('fx-canvas');
+  const ctx = canvas ? canvas.getContext('2d') : null;
+  let cw = 0, ch = 0, particles = [];
+
+  function initFX() {
+    if (!canvas) return;
+    cw = canvas.width = window.innerWidth;
+    ch = canvas.height = window.innerHeight;
+    if (particles.length === 0) {
+      const count = Math.min(48, Math.floor((cw * ch) / 14500) + 18);
+      for (let i = 0; i < count; i++) {
+        const isGold = i % 4 === 0;
+        particles.push({
+          x: Math.random() * cw,
+          y: Math.random() * ch,
+          r: isGold ? Math.random() * 1.8 + 0.8 : Math.random() * 2.2 + 1,
+          vy: Math.random() * 0.55 + 0.22,
+          vx: (Math.random() - 0.5) * 0.35,
+          alpha: Math.random() * 0.45 + 0.2,
+          gold: isGold
+        });
+      }
+    }
+  }
+
+  function animateFX() {
+    if (!ctx) return;
+    ctx.clearRect(0, 0, cw, ch);
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.y += p.vy;
+      p.x += p.vx + Math.sin(p.y * 0.012) * 0.22;
+      if (p.y > ch + 6) { p.y = -6; p.x = Math.random() * cw; }
+      if (p.x > cw + 6) p.x = -6;
+      if (p.x < -6) p.x = cw + 6;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.gold ? `rgba(250, 228, 167, ${p.alpha})` : `rgba(255, 248, 233, ${p.alpha})`;
+      ctx.fill();
+    }
+    requestAnimationFrame(animateFX);
+  }
+
+  window.addEventListener('resize', initFX);
+  window.onload = function () {
+    initFX();
+    animateFX();
+    initHostVault();
+  };
+})();
+</script>
+</body>
+</html>
